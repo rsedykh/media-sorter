@@ -62,4 +62,4 @@ Open http://localhost:3000 in your browser.
 
 ## Development
 
-This project uses Claude Code for AI-assisted development. See `CLAUDE.md` for AI context and `HANDOFF.md` for detailed implementation state.
+This project uses Claude Code for AI-assisted development. See `CLAUDE.md` for architecture and behavior notes.

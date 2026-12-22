@@ -15,6 +15,7 @@ Media Sorter is an app for sorting videos and images into categorized folders (l
 - **public/index.html** - Main UI with folder picker and media viewer screens
 - **public/style.css** - Dark theme styling with height-responsive layout
 - **public/app.js** - All application logic using File System Access API
+- **build/sign-mac.js** - electron-builder macOS signing hook
 - **site/** - GitHub Pages landing page (static HTML/CSS + `demo.js` for the hero sorting demo)
 - **.github/workflows/pages.yml** - Deploys `site/` to https://rsedykh.github.io/media-sorter/ with `public/` copied to `/app/` (runs on pushes to main touching either folder)
 
@@ -34,28 +35,12 @@ Media Sorter is an app for sorting videos and images into categorized folders (l
 - Sorting goes through generic `sortMedia(newStatus)`; subfolders via unified `moveToSubfolder(n)`
 - `render()` dispatches to `renderSingle()` / `renderGrid()`; both discard stale async loads via render IDs
 - Grid slots are cloned from `<template id="grid-slot-template">` (count = `GRID_SIZE`)
-
-## File Structure
-
-```
-/
-├── .github/workflows/
-│   └── pages.yml      # GitHub Pages deploy (site/ + public/ at /app/)
-├── build/
-│   └── sign-mac.js    # electron-builder macOS signing hook
-├── electron/
-│   └── main.js        # Electron main process
-├── server.js          # Express static file server (web dev)
-├── package.json       # Dependencies + Electron build config
-├── README.md          # User documentation
-├── CLAUDE.md          # This file - project context for AI
-├── HANDOFF.md         # Detailed state for future development
-├── public/
-│   ├── index.html     # Two-screen UI (picker + player)
-│   ├── style.css      # Dark theme with status colors
-│   └── app.js         # File System Access API logic
-└── site/              # Landing page (index.html, style.css, demo.js, img/)
-```
+- `movingMedia` holds media with a move in progress, so key repeat can't act on it twice
+- After sorting, single view shows the next item of the current view and wraps to the first at the end
+- Undo is single-level: it restores the previous folder, switches the filter and focuses the item
+- Hidden views unload their media (`unloadVideo()` / `unloadImage()` remove `src`) so decoders are released
+- `russianToEnglish` maps Cyrillic keys onto `keyActions`; Cmd/Ctrl combos are ignored
+- Screenshots are saved next to the video as `{name}_screenshot.png`
 
 ## Keyboard Controls
 
@@ -93,6 +78,7 @@ Press `G` to toggle a 3x3 grid showing 9 media files at once:
 - **Exit**: Click any item to return to single view focused on that item
 - **Counter**: Shows "1-9 of 45" format
 - **Status badges**: Only shown for media with subfolder assignments
+- Grid videos are always muted; tile positions stay put during a session (`gridSessionMedia`), sorted tiles go black
 
 ## Folder Categories
 
@@ -118,14 +104,11 @@ Press `G` to toggle a 3x3 grid showing 9 media files at once:
 - Web version only works in Chromium browsers (Chrome, Edge, Opera)
 - Safari/Firefox don't support File System Access API
 - User must grant read/write permission when selecting folder
+- Errors only go to `console.error()`; there is no loading indicator, and filters and modes don't persist
 
-## Session End Protocol
+## Checking changes
 
-When the user ends a session (says "session end", "goodbye", etc.), always:
+There are no automated tests. Run `node --check public/app.js`, then try the change by hand on a folder with
+both videos and images, in single view and in grid view.
 
-1. Update documentation to reflect any changes made:
-   - **HANDOFF.md** - Update current state, key functions, behaviors
-   - **CLAUDE.md** - Update if architecture or key details changed
-   - **README.md** - Update if user-facing features changed
-2. Commit all changes with a descriptive message
-3. Push to remote
+When behavior or architecture changes, update this file, and `README.md` if users would notice.
